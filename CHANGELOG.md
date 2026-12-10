@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Add the Fitdays Scale icon for Home Assistant and Marketplace validation.
+
 ## 0.1.0
 
 Initial release by Simon Bédard for Home Assistant Marketplace.

@@ -27,4 +27,4 @@ Supported scales broadcast weight (`0xAD`) and impedance (`0xA6`) in the 12-byte
 
 The workflows follow `ha-c2_pm5`. They validate the packaged integration on Home Assistant 2026.12, run Hassfest and HACS validation, and package stable releases from `main` and numbered previews from `dev` or `codex/**`.
 
-Build a local release with `python .github/scripts/build_release.py dist`. Use `--tag 0.1.0-dev.1` for a preview of version `0.1.0`.
+Build a local release with `python .github/scripts/build_release.py dist`. For a preview, append `--tag 0.1.1-dev.1` when the manifest version is `0.1.1`.
