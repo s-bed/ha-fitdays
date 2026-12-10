@@ -8,7 +8,9 @@ from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
+from .composition import additional_estimates
 from .const import CAPTURE_LIMIT, DOMAIN
+from .garmin_upload import upload_data
 
 REVIEW_STATES = {
     "ignored": {"pending"},
@@ -66,7 +68,18 @@ class CaptureStorage:
                 raise HomeAssistantError("The capture status has changed. Refresh the list.")
             await self._async_replace(capture, status=status)
 
-    async def async_begin_upload(self, capture_id: str, account: dict, retry: bool) -> None:
+    async def async_apply_profile(self, capture_id: str, profile: dict) -> None:
+        """Calculate missing composition fields for a weigh-in selected for review."""
+        async with self._lock:
+            capture = self.get_capture(capture_id)
+            if capture["status"] != "pending" or capture_id in self.uploading:
+                raise HomeAssistantError("Only a capture ready for review can be recalculated.")
+            metrics = additional_estimates(capture, profile)
+            if not metrics:
+                raise HomeAssistantError("The current profile adds no estimates to this capture.")
+            await self._async_replace(capture, metrics=metrics)
+
+    async def async_begin_upload(self, capture_id: str, account: dict, retry: bool) -> dict:
         async with self._lock:
             if self.hass.state is CoreState.stopping:
                 raise HomeAssistantError(
@@ -76,6 +89,7 @@ class CaptureStorage:
             expected = "check_garmin" if retry else "pending"
             if capture_id in self.uploading or capture["status"] != expected:
                 raise HomeAssistantError("This capture is no longer ready for that upload.")
+            data = upload_data(capture, account["entity_id"])
             self.uploading.add(capture_id)
             try:
                 await self._async_replace(
@@ -92,6 +106,7 @@ class CaptureStorage:
             except BaseException:
                 self.uploading.discard(capture_id)
                 raise
+            return data
 
     async def async_confirm_upload(self, capture_id: str) -> None:
         async with self._lock:

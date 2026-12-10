@@ -40,3 +40,14 @@ def estimate(
             fat_free_mass=round(fat_free_mass, 2),
         )
     return metrics
+
+
+def additional_estimates(capture: dict, profile: dict) -> dict[str, float]:
+    """Return a consistent set of estimates if the profile adds any metrics."""
+    metrics = estimate(
+        capture["weight_kg"],
+        capture["impedance_ohm"],
+        datetime.fromisoformat(capture["timestamp"]),
+        profile,
+    )
+    return metrics if metrics.keys() - capture["metrics"].keys() else {}

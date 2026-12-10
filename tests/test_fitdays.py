@@ -114,6 +114,28 @@ class TestIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.scale.history.captures[0]["weight_kg"], 72)
         self.assertIsNone(self.scale.history.captures[0]["impedance_ohm"])
 
+    async def test_apply_profile_to_an_existing_capture(self):
+        profile = self.entry.options
+        self.entry.options = {}
+        self.send(weight(73500, True))
+        self.send(IMPEDANCE)
+        await self.hass.async_block_till_done()
+        capture = self.scale.history.captures[0]
+        self.assertEqual(capture["metrics"], {})
+
+        await self.scale.history.async_apply_profile(capture["id"], profile)
+        restored = CaptureStorage(self.hass, self.entry.entry_id, lambda: None)
+        await restored.async_load()
+        enriched = restored.get_capture(capture["id"])
+        self.assertEqual(enriched["status"], "pending")
+        self.assertEqual(enriched["timestamp"], capture["timestamp"])
+        self.assertEqual(enriched["metrics"]["bmi"], 24.0)
+        self.assertGreater(enriched["metrics"]["percent_fat"], 0)
+
+        await self.scale.history.async_review(capture["id"], "ignored")
+        with self.assertRaisesRegex(HomeAssistantError, "ready for review"):
+            await self.scale.history.async_apply_profile(capture["id"], profile)
+
     async def test_failed_upload_is_persisted_and_only_explicitly_retried(self):
         self.send(weight(80900, True))
         self.send(IMPEDANCE)

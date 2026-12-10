@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Apply the configured profile to a saved weigh-in from the sidebar.
+
 ## 0.1.1
 
 - Add the Fitdays Scale icon for Home Assistant and Marketplace validation.

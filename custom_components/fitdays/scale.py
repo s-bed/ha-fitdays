@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from .capture_storage import CaptureStorage
 from .composition import estimate
 from .const import DOMAIN
-from .garmin_upload import async_send, upload_data
+from .garmin_upload import async_send
 from .protocol import Impedance, decode, manufacturer_payload
 
 LOGGER = logging.getLogger(__name__)
@@ -135,8 +135,7 @@ class FitdaysScale:
         await asyncio.shield(task)
 
     async def _async_upload(self, capture_id: str, account: dict, retry: bool) -> None:
-        data = upload_data(self.history.get_capture(capture_id), account["entity_id"])
-        await self.history.async_begin_upload(capture_id, account, retry)
+        data = await self.history.async_begin_upload(capture_id, account, retry)
         try:
             await async_send(self.hass, data)
             await self.history.async_confirm_upload(capture_id)

@@ -34,6 +34,7 @@ const styles = `
   p { line-height: 1.5; }
   .toolbar { display: flex; gap: 16px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
   .muted, dt, time { color: var(--secondary-text-color); }
+  a { color: var(--primary-color); }
   .description { margin-top: 6px; }
   .account { display: grid; gap: 6px; font-weight: 500; }
   select, button { font: inherit; min-height: 42px; border: 1px solid var(--divider-color);
@@ -136,6 +137,8 @@ class FitdaysPanel extends HTMLElement {
     if (action === "upload") {
       if (!this.account) return;
       Object.assign(message, { type: "fitdays/captures/upload", account_id: this.account, retry: !!retry });
+    } else if (action === "estimate") {
+      message.type = "fitdays/captures/estimate";
     } else {
       Object.assign(message, { type: "fitdays/captures/review", status: action });
     }
@@ -163,7 +166,8 @@ class FitdaysPanel extends HTMLElement {
       data-action="${action}" data-entry="${escape(scale.id)}" data-id="${escape(capture.id)}"
       ${retry ? 'data-retry="true"' : ""} ${busy || (action === "upload" && !this.account) ? "disabled" : ""}>${label}</button>`;
     const actions = {
-      pending: () => button("Upload to Garmin", "upload") + button("Ignore", "ignored"),
+      pending: () => (capture.can_estimate ? button("Calculate estimates", "estimate") : "")
+        + button("Upload to Garmin", "upload") + button("Ignore", "ignored"),
       ignored: () => button("Restore to review", "pending"),
       check_garmin: () => button("Retry upload", "upload", true) + button("Mark uploaded", "uploaded"),
     }[capture.status]?.();
@@ -191,7 +195,7 @@ class FitdaysPanel extends HTMLElement {
       hint = "Set up a Garmin Connect account with an enabled weight sensor to upload captures.";
     }
     const scales = data?.scales.map((scale) => `<section class="scale"><h2>${escape(scale.name)}</h2>
-      ${scale.profile_configured ? "" : '<p class="muted">Add a profile in the integration settings to estimate body fat.</p>'}
+      ${scale.profile_configured ? "" : '<p class="muted"><a href="/config/integrations/integration/fitdays">Configure a profile</a> to estimate body fat from impedance.</p>'}
       <div class="captures">${scale.captures.length ? scale.captures.map((capture) => this.captureMarkup(scale, capture)).join("") :
         '<p class="empty">No weigh-ins yet. Step on the scale and wait for the weight to settle.</p>'}</div></section>`).join("");
     this.content.innerHTML = `<div class="toolbar"><div><h1>Recent weigh-ins</h1>
