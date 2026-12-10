@@ -14,6 +14,7 @@ class Weight:
 @dataclass(frozen=True, slots=True)
 class Impedance:
     ohms: int
+    algorithm_code: int
 
 
 def manufacturer_payload(raw: bytes | None, merged: dict[int, bytes]) -> bytes:
@@ -45,5 +46,5 @@ def decode(address: str, payload: bytes) -> Weight | Impedance | None:
     if data[4] == 0xAD:
         return Weight(int.from_bytes(data[:4], "big") & 0x3FFFF, bool(data[0] & 0x80))
     if data[4] == 0xA6:
-        return Impedance(int.from_bytes(data[:2], "big"))
+        return Impedance(int.from_bytes(data[:2], "big"), data[3])
     return None

@@ -14,7 +14,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .capture_storage import CaptureStorage
-from .composition import estimate
+from .composition import profile_changes
 from .const import DOMAIN
 from .garmin_upload import async_send
 from .protocol import Impedance, decode, manufacturer_payload
@@ -75,7 +75,7 @@ class FitdaysScale:
 
         if isinstance(frame, Impedance):
             if self._pending and 0 < frame.ohms < 0xFFFF:
-                self._finish(frame.ohms)
+                self._finish(frame)
             return
 
         if not frame.grams:
@@ -93,7 +93,7 @@ class FitdaysScale:
             self._timer = self.hass.loop.call_later(IMPEDANCE_TIMEOUT, self._finish)
 
     @callback
-    def _finish(self, impedance: int | None = None) -> None:
+    def _finish(self, impedance: Impedance | None = None) -> None:
         if self._timer:
             self._timer.cancel()
             self._timer = None
@@ -108,10 +108,12 @@ class FitdaysScale:
             "id": uuid4().hex,
             "timestamp": timestamp.isoformat(),
             "weight_kg": weight,
-            "impedance_ohm": impedance,
-            "metrics": estimate(weight, impedance, timestamp, self.entry.options),
+            "impedance_ohm": impedance.ohms if impedance else None,
+            "algorithm_code": impedance.algorithm_code if impedance else None,
+            "metrics": {},
             "status": "pending",
         }
+        capture.update(profile_changes(capture, self.entry.options))
         task = self.hass.async_create_task(self._async_save(capture), "Save Fitdays capture")
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)

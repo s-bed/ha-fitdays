@@ -10,6 +10,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FitdaysEntry
+from .composition import capture_metrics
 from .const import DOMAIN
 from .scale import FitdaysScale
 
@@ -94,5 +95,5 @@ class FitdaysSensor(SensorEntity):
         if not self.scale.history.captures:
             return None
         capture = self.scale.history.captures[0]
-        data = capture["metrics"] if self.entity_description.estimated else capture
+        data = capture_metrics(capture) if self.entity_description.estimated else capture
         return data.get(self.entity_description.key)

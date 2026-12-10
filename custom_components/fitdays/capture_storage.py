@@ -8,8 +8,8 @@ from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
-from .composition import additional_estimates
-from .const import CAPTURE_LIMIT, DOMAIN
+from .composition import profile_changes
+from .const import CAPTURE_LIMIT, DOMAIN, GARMIN_BODY_FAT_MAX, GARMIN_BODY_FAT_MIN
 from .garmin_upload import upload_data
 
 REVIEW_STATES = {
@@ -74,10 +74,24 @@ class CaptureStorage:
             capture = self.get_capture(capture_id)
             if capture["status"] != "pending" or capture_id in self.uploading:
                 raise HomeAssistantError("Only a capture ready for review can be recalculated.")
-            metrics = additional_estimates(capture, profile)
-            if not metrics:
+            changes = profile_changes(capture, profile)
+            if not changes:
                 raise HomeAssistantError("The current profile adds no estimates to this capture.")
-            await self._async_replace(capture, metrics=metrics)
+            await self._async_replace(capture, **changes)
+
+    async def async_set_fitdays_body_fat(self, capture_id: str, percent_fat: float) -> None:
+        """Save an app result specifically for the weigh-in awaiting review."""
+        if isinstance(percent_fat, bool) or not (
+            GARMIN_BODY_FAT_MIN <= percent_fat <= GARMIN_BODY_FAT_MAX
+        ):
+            raise HomeAssistantError("Enter a body fat percentage between 1 and 70.")
+        async with self._lock:
+            capture = self.get_capture(capture_id)
+            if capture["status"] != "pending" or capture_id in self.uploading:
+                raise HomeAssistantError("Only a capture ready for review can be edited.")
+            await self._async_replace(
+                capture, fitdays_percent_fat=percent_fat, fitdays_body_fat_source="app"
+            )
 
     async def async_begin_upload(self, capture_id: str, account: dict, retry: bool) -> dict:
         async with self._lock:

@@ -5,6 +5,8 @@ from homeassistant.core import HomeAssistant, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
+from .const import GARMIN_BODY_FAT_MAX, GARMIN_BODY_FAT_MIN
+
 GARMIN_DOMAIN = "garmin_connect"
 GARMIN_ACTION = (GARMIN_DOMAIN, "add_body_composition")
 
@@ -42,10 +44,12 @@ def upload_data(capture: dict, entity_id: str) -> dict:
         "weight": weight,
         "timestamp": capture["timestamp"],
     }
-    for key, minimum, maximum in (("bmi", 10, 60), ("percent_fat", 1, 70)):
-        value = capture["metrics"].get(key)
-        if value is not None and minimum <= value <= maximum:
-            data[key] = value
+    bmi = capture["metrics"].get("bmi")
+    if bmi is not None and 10 <= bmi <= 60:
+        data["bmi"] = bmi
+    percent_fat = capture.get("fitdays_percent_fat")
+    if percent_fat is not None and GARMIN_BODY_FAT_MIN <= percent_fat <= GARMIN_BODY_FAT_MAX:
+        data["percent_fat"] = percent_fat
     return data
 
 

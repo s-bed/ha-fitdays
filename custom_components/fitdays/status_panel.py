@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .capture_storage import REVIEW_STATES
-from .composition import additional_estimates
+from .composition import capture_metrics, profile_changes
 from .const import CONF_BIRTH_DATE, CONF_HEIGHT, CONF_SEX, DOMAIN
 from .garmin_upload import GARMIN_ACTION, list_accounts
 from .scale import FitdaysScale
@@ -45,9 +45,10 @@ def _list(hass, connection, msg):
                 "captures": [
                     {
                         **capture,
+                        "metrics": capture_metrics(capture),
                         "uploading": capture["id"] in scale.history.uploading,
                         "can_estimate": capture["status"] == "pending"
-                        and bool(additional_estimates(capture, entry.options)),
+                        and bool(profile_changes(capture, entry.options)),
                     }
                     for capture in scale.history.captures
                 ],
@@ -61,6 +62,26 @@ def _list(hass, connection, msg):
             "accounts": list_accounts(hass),
         },
     )
+
+
+@websocket_api.websocket_command(
+    {
+        "type": f"{DOMAIN}/captures/fitdays_body_fat",
+        vol.Required("entry_id"): str,
+        vol.Required("capture_id"): CAPTURE_ID,
+        vol.Required("percent_fat"): vol.Any(float, int),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _fitdays_body_fat(hass, connection, msg):
+    try:
+        scale = _scale(hass, msg["entry_id"])
+        await scale.history.async_set_fitdays_body_fat(msg["capture_id"], msg["percent_fat"])
+    except (HomeAssistantError, OSError) as err:
+        connection.send_error(msg["id"], "save_failed", str(err))
+    else:
+        connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(
@@ -134,7 +155,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     url = "/fitdays_static/fitdays-panel.js"
     path = Path(__file__).parent / "frontend" / "fitdays-panel.js"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
-    for command in (_list, _review, _estimate, _upload):
+    for command in (_list, _review, _estimate, _fitdays_body_fat, _upload):
         websocket_api.async_register_command(hass, command)
     await panel_custom.async_register_panel(
         hass,

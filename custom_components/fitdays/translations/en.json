@@ -24,7 +24,8 @@
       "init": {
         "title": "Weigh-in profile",
         "description": "Height enables BMI. Fill in all three fields to estimate body fat and fat-free mass for this adult profile when the scale reports impedance. Leave the fields empty to capture weight and impedance alone.",
-        "data": {"height_cm": "Height", "birth_date": "Date of birth", "sex": "Sex used by the estimation equation"}
+        "data": {"height_cm": "Height", "birth_date": "Date of birth", "sex": "Sex used by the estimation equation", "fitdays_mode": "Fitdays N1 profile mode"},
+        "data_description": {"fitdays_mode": "For scales using algorithm 0x03, choose the profile mode used in the Fitdays app."}
       }
     },
     "error": {
@@ -32,7 +33,10 @@
       "invalid_birth_date": "Enter a date of birth before today."
     }
   },
-  "selector": {"sex": {"options": {"female": "Female", "male": "Male"}}},
+  "selector": {
+    "sex": {"options": {"female": "Female", "male": "Male"}},
+    "fitdays_mode": {"options": {"standard": "Standard", "athlete": "Athlete"}}
+  },
   "entity": {
     "sensor": {
       "weight": {"name": "Weight"},

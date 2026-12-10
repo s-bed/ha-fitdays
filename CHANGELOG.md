@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Calculate Fitdays N1 body fat for supported scales with Standard and Athlete profile modes.
+- Use the Fitdays calculation or an entered Fitdays app result for Garmin body fat. Other captures can still upload weight and eligible BMI.
+
 ## 0.1.2
 
 - Apply the configured profile to a saved weigh-in from the sidebar.

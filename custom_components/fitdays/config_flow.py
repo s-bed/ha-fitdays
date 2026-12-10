@@ -10,7 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_BIRTH_DATE, CONF_HEIGHT, CONF_SEX, DOMAIN, MANUFACTURER_ID
+from .const import CONF_BIRTH_DATE, CONF_FITDAYS_MODE, CONF_HEIGHT, CONF_SEX, DOMAIN, MANUFACTURER_ID
 from .protocol import decode
 
 ADDRESS = re.compile(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")
@@ -72,7 +72,9 @@ class FitdaysOptionsFlow(OptionsFlow):
             has_height = CONF_HEIGHT in user_input
             has_birth_date = CONF_BIRTH_DATE in user_input
             has_sex = CONF_SEX in user_input
-            if (has_birth_date or has_sex) and not (has_height and has_birth_date and has_sex):
+            if (has_birth_date or has_sex or CONF_FITDAYS_MODE in user_input) and not (
+                has_height and has_birth_date and has_sex
+            ):
                 errors["base"] = "incomplete_profile"
             elif (
                 has_birth_date
@@ -92,6 +94,11 @@ class FitdaysOptionsFlow(OptionsFlow):
                 vol.Optional(CONF_BIRTH_DATE): selector.DateSelector(),
                 vol.Optional(CONF_SEX): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=["female", "male"], translation_key="sex")
+                ),
+                vol.Optional(CONF_FITDAYS_MODE): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=["standard", "athlete"], translation_key="fitdays_mode"
+                    )
                 ),
             }
         )

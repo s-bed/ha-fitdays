@@ -37,7 +37,7 @@ const styles = `
   a { color: var(--primary-color); }
   .description { margin-top: 6px; }
   .account { display: grid; gap: 6px; font-weight: 500; }
-  select, button { font: inherit; min-height: 42px; border: 1px solid var(--divider-color);
+  input, select, button { font: inherit; box-sizing: border-box; min-height: 42px; border: 1px solid var(--divider-color);
     border-radius: 8px; background: var(--card-background-color); color: var(--primary-text-color);
     padding: 7px 12px; }
   button { cursor: pointer; }
@@ -61,6 +61,11 @@ const styles = `
   dd { margin: 3px 0 0; font-variant-numeric: tabular-nums; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .note { line-height: 1.4; margin-top: 10px; }
+  dialog { min-width: min(280px, 80vw); padding: 18px; border: 1px solid var(--divider-color);
+    border-radius: 12px; color: var(--primary-text-color); background: var(--card-background-color); }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  dialog label { display: grid; gap: 6px; margin-top: 12px; }
+  dialog .actions { justify-content: flex-end; }
   @media (max-width: 500px) { main { padding: 18px 12px 32px; } }
 `;
 
@@ -69,9 +74,26 @@ class FitdaysPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>${styles}</style><header><ha-menu-button></ha-menu-button>
-      <span>Fitdays Scale</span></header><main></main>`;
+      <span>Fitdays Scale</span></header><main></main>
+      <dialog aria-labelledby="fitdays-result-title"><form>
+        <h2 id="fitdays-result-title">Fitdays app result</h2>
+        <p class="muted note" id="result-date"></p>
+        <label>Body fat (%)<input name="percent_fat" type="number" min="1" max="70" step="any" required></label>
+        <div class="actions"><button type="button" class="cancel">Cancel</button>
+          <button type="submit" class="primary">Save</button></div>
+      </form></dialog>`;
     this.content = this.shadowRoot.querySelector("main");
     this.menu = this.shadowRoot.querySelector("ha-menu-button");
+    this.resultDialog = this.shadowRoot.querySelector("dialog");
+    this.resultInput = this.resultDialog.querySelector("input");
+    this.resultDialog.querySelector(".cancel").addEventListener("click", () => this.resultDialog.close());
+    this.resultDialog.querySelector("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const selection = this.resultDialog.dataset;
+      const percentFat = this.resultInput.valueAsNumber;
+      this.resultDialog.close();
+      void this.review({ action: "fitdays-result", entry: selection.entry, id: selection.id, percentFat });
+    });
     this.busy = new Set();
     this.account = "";
     this.content.addEventListener("change", (event) => {
@@ -84,7 +106,12 @@ class FitdaysPanel extends HTMLElement {
     });
     this.content.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-action]");
-      if (button && !button.disabled) void this.review(button.dataset);
+      if (!button || button.disabled) return;
+      if (button.dataset.action === "fitdays-result") {
+        this.editFitdaysResult(button.dataset);
+      } else {
+        void this.review(button.dataset);
+      }
     });
     this.render();
   }
@@ -130,7 +157,19 @@ class FitdaysPanel extends HTMLElement {
     }
   }
 
-  async review({ action, entry, id, retry }) {
+  editFitdaysResult({ entry, id }) {
+    const scale = this.state.scales.find((item) => item.id === entry);
+    const capture = scale?.captures.find((item) => item.id === id);
+    if (!capture) return;
+    this.resultDialog.dataset.entry = entry;
+    this.resultDialog.dataset.id = id;
+    this.resultDialog.querySelector("#result-date").textContent = date.format(new Date(capture.timestamp));
+    this.resultInput.value = capture.fitdays_body_fat_source === "app" ? capture.fitdays_percent_fat : "";
+    this.resultDialog.showModal();
+    this.resultInput.focus();
+  }
+
+  async review({ action, entry, id, retry, percentFat }) {
     if (this.busy.has(id)) return;
     if (retry && !window.confirm("Retry only if this weigh-in is missing in Garmin Connect. Continue?")) return;
     const message = { entry_id: entry, capture_id: id };
@@ -139,6 +178,8 @@ class FitdaysPanel extends HTMLElement {
       Object.assign(message, { type: "fitdays/captures/upload", account_id: this.account, retry: !!retry });
     } else if (action === "estimate") {
       message.type = "fitdays/captures/estimate";
+    } else if (action === "fitdays-result") {
+      Object.assign(message, { type: "fitdays/captures/fitdays_body_fat", percent_fat: percentFat });
     } else {
       Object.assign(message, { type: "fitdays/captures/review", status: action });
     }
@@ -159,15 +200,27 @@ class FitdaysPanel extends HTMLElement {
   captureMarkup(scale, capture) {
     const busy = this.busy.has(capture.id) || capture.uploading;
     const status = capture.uploading ? "Uploading…" : STATUS[capture.status];
+    const source = capture.fitdays_body_fat_source;
+    const fitdaysResult = capture.fitdays_percent_fat != null;
+    const bodyFatLabel = {
+      app: "Fitdays app body fat",
+      standard: "Fitdays body fat (Standard)",
+      athlete: "Fitdays body fat (Athlete)",
+    }[source] ?? "Body fat estimate";
     const values = { ...capture.metrics, impedance_ohm: capture.impedance_ohm };
-    const metrics = METRICS.filter(([key]) => values[key] != null).map(([key, label, unit]) =>
-      `<div><dt>${label}</dt><dd>${number.format(values[key])}${unit}</dd></div>`).join("");
+    const metrics = METRICS.filter(([key]) => values[key] != null).map(([key, label, unit]) => {
+      const title = key === "percent_fat" ? bodyFatLabel : label;
+      return `<div><dt>${title}</dt><dd>${number.format(values[key])}${unit}</dd></div>`;
+    }).join("");
+    const uploadLabel = fitdaysResult ? "Upload to Garmin"
+      : values.bmi >= 10 && values.bmi <= 60 ? "Upload weight and BMI" : "Upload weight";
     const button = (label, action, retry = false) => `<button type="button" class="${action === "upload" ? "primary" : ""}"
       data-action="${action}" data-entry="${escape(scale.id)}" data-id="${escape(capture.id)}"
       ${retry ? 'data-retry="true"' : ""} ${busy || (action === "upload" && !this.account) ? "disabled" : ""}>${label}</button>`;
     const actions = {
       pending: () => (capture.can_estimate ? button("Calculate estimates", "estimate") : "")
-        + button("Upload to Garmin", "upload") + button("Ignore", "ignored"),
+        + button(source === "app" ? "Edit Fitdays app result" : "Enter Fitdays app result", "fitdays-result")
+        + button(uploadLabel, "upload") + button("Ignore", "ignored"),
       ignored: () => button("Restore to review", "pending"),
       check_garmin: () => button("Retry upload", "upload", true) + button("Mark uploaded", "uploaded"),
     }[capture.status]?.();
