@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Serve the sidebar under a versioned URL so updates display the current body-fat source and review controls.
+
 ## 0.1.3
 
 - Calculate Fitdays N1 body fat for supported scales with Standard and Athlete profile modes.

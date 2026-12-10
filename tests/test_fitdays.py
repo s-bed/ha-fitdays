@@ -82,6 +82,7 @@ class TestIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(Path(path.path).is_file() for path in paths))
         manifest = Path(config_flow.__file__).with_name("manifest.json")
         version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        self.assertEqual(paths[0].url_path, f"/fitdays_static/{version}/fitdays-panel.js")
         if "-dev." in version:
             self.assertLess(AwesomeVersion(version), AwesomeVersion(version.split("-dev.")[0]))
         self.assertEqual(len(sensor.SENSORS), 6)

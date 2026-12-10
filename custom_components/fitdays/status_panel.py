@@ -1,5 +1,6 @@
 """Register the Fitdays sidebar and authenticated review commands."""
 
+import json
 from pathlib import Path
 
 import voluptuous as vol
@@ -152,8 +153,13 @@ async def _upload(hass, connection, msg):
 async def async_setup_panel(hass: HomeAssistant) -> None:
     if frontend.async_panel_exists(hass, PANEL_PATH):
         return
-    url = "/fitdays_static/fitdays-panel.js"
-    path = Path(__file__).parent / "frontend" / "fitdays-panel.js"
+    directory = Path(__file__).parent
+    manifest_text = await hass.async_add_executor_job(
+        (directory / "manifest.json").read_text, "utf-8"
+    )
+    version = json.loads(manifest_text)["version"]
+    url = f"/fitdays_static/{version}/fitdays-panel.js"
+    path = directory / "frontend" / "fitdays-panel.js"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
     for command in (_list, _review, _estimate, _fitdays_body_fat, _upload):
         websocket_api.async_register_command(hass, command)
