@@ -1,0 +1,46 @@
+{
+  "config": {
+    "flow_title": "Fitdays Scale {name}",
+    "step": {
+      "user": {
+        "title": "Add a Fitdays scale",
+        "description": "Enter your scale's Bluetooth address. A scale can be added while it is asleep.",
+        "data": {"address": "Bluetooth address"}
+      },
+      "confirm": {
+        "title": "Add {name}",
+        "description": "Add the Fitdays scale at {address}. Home Assistant listens for weigh-ins without pairing."
+      }
+    },
+    "error": {"invalid_address": "Enter a Bluetooth address like A0:00:00:00:00:01."},
+    "abort": {
+      "already_configured": "This scale is already set up.",
+      "already_in_progress": "Setup for this scale is already in progress.",
+      "unsupported_device": "This Bluetooth advertisement does not match the supported Fitdays protocol."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Weigh-in profile",
+        "description": "Height enables BMI. Fill in all three fields to estimate body fat and fat-free mass for this adult profile when the scale reports impedance. Leave the fields empty to capture weight and impedance alone.",
+        "data": {"height_cm": "Height", "birth_date": "Date of birth", "sex": "Sex used by the estimation equation"}
+      }
+    },
+    "error": {
+      "incomplete_profile": "Provide height, date of birth and sex together, or enter just height for BMI.",
+      "invalid_birth_date": "Enter a date of birth before today."
+    }
+  },
+  "selector": {"sex": {"options": {"female": "Female", "male": "Male"}}},
+  "entity": {
+    "sensor": {
+      "weight": {"name": "Weight"},
+      "impedance": {"name": "Impedance"},
+      "bmi": {"name": "BMI"},
+      "body_fat": {"name": "Body fat estimate"},
+      "fat_mass": {"name": "Fat mass estimate"},
+      "fat_free_mass": {"name": "Fat-free mass estimate"}
+    }
+  }
+}

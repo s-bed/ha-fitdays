@@ -1,0 +1,19 @@
+{
+  "domain": "fitdays",
+  "name": "Fitdays Scale",
+  "after_dependencies": ["garmin_connect"],
+  "bluetooth": [
+    {"local_name": "AAA*", "manufacturer_id": 41132},
+    {"service_uuid": "0000ffb0-0000-1000-8000-00805f9b34fb", "manufacturer_id": 41132}
+  ],
+  "codeowners": ["@s-bed"],
+  "config_flow": true,
+  "connectivity": ["bluetooth"],
+  "dependencies": ["bluetooth", "frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/s-bed/ha-fitdays#readme",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/s-bed/ha-fitdays/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
